@@ -1,11 +1,120 @@
-<div align="center">
+# Spot's Café
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A working, coded prototype of an AI-first café finder for NYC remote workers, built from the Figma design. It runs as a mobile web app: on a phone it opens full-screen, and on a computer it shows inside a phone frame.
 
-  <h1>Built with AI Studio</h2>
+Spot, the café buddy, uses **Google Gemini** to answer anything you type. The scripted chats from the Figma flows are still there as tap-through suggestions, and they take over automatically if the AI isn't available.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## What's in here
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+```
+public/          the app (plain HTML, CSS and JavaScript; no build step)
+  index.html     entry point
+  app.js         router, shared components, Home / Search / Filters / Results / Café / Check in / Review / Stamp
+  tabs.js        Map, Passport, Me, Settings, Spot chats (+ the Gemini connection)
+  onboarding.js  "Into the forest" onboarding with Hopper
+  cafes.csv      ← THE CAFÉ LIST. Edit this to add, fix or remove cafés
+  photos/        your café photos (see "Adding photos")
+  data.js        loads cafes.csv and turns it into what the screens use
+  a/             icons, mascots and painted scenes exported from Figma
+  f/             fonts (Fredoka and Nunito, SIL Open Font License)
+api/spot.js      Vercel serverless function that talks to Gemini (keeps the API key secret)
+```
 
-</div>
+## Deploy on Vercel (one time)
+
+1. Go to [vercel.com/new](https://vercel.com/new) and **import** the `spots-cafe-app` repository.
+2. Leave the framework preset as **Other**. Don't set a build command. The output directory is already set in `vercel.json`.
+3. Before clicking Deploy, open **Environment Variables** and add:
+   - `GEMINI_API_KEY`: your key from [Google AI Studio](https://aistudio.google.com/apikey)
+4. Click **Deploy**. You'll get a link like `spots-cafe-app.vercel.app`.
+
+After that, every push to `main` redeploys automatically.
+
+**Never put the API key in the code or commit it to GitHub.** It only belongs in Vercel's Environment Variables.
+
+### Optional settings (also Environment Variables)
+
+| Name | What it does | Default |
+|---|---|---|
+| `GEMINI_MODEL` | Which Gemini model Spot uses. Google renames models often; if Spot stops answering, check the [models page](https://ai.google.dev/gemini-api/docs/models) and set the current Flash model here. | `gemini-3.8-flash`, then `gemini-flash-latest` |
+| `SPOT_LIMIT_PER_HOUR` | Messages each visitor can send per hour, so strangers can't use up your free quota. | `40` |
+
+Change a variable, then redeploy (Vercel → Deployments → ⋯ → Redeploy) for it to take effect.
+
+## Check that it's working
+
+- Visit `https://YOUR-SITE.vercel.app/api/spot`. It should show `{"ok":true}`. `{"ok":false}` means the key isn't set.
+- Visit `https://YOUR-SITE.vercel.app/api/spot?check=1` to actually ask Gemini a tiny question. It shows which model answered, or the exact error (wrong key, quota, model name).
+- Open the app, tap the chat bar on Home and **type** a question, for example "rainy day, need somewhere cozy with outlets". A real answer means Gemini is connected. Tapping the suggestion chips follows the scripted Figma flow on purpose.
+- If something's off: Vercel → your project → **Logs** shows errors from `api/spot`.
+
+## Run it on your computer (optional)
+
+Install the Vercel CLI (`npm i -g vercel`), then in this folder run `vercel dev`. Without the CLI you can also open `public/index.html` through any local web server. Spot will use the scripted chats.
+
+## Editing the café list
+
+All cafés live in `public/cafes.csv`. Open it in Google Sheets or Excel (File → Import), edit, then export as CSV and replace the file. You can also edit it right on GitHub, in the browser. Push the change and Vercel updates the site.
+
+| Column | What to put |
+|---|---|
+| `id` | short unique name, no spaces (`variety`) |
+| `neighborhood` | `chelsea` or `columbus` (adding a new one also needs an entry in `HOODS` in `data.js`) |
+| `avenue`, `street` | for the map and walk times: avenue number (7 = 7th Ave, use 6.5 for "between 6th and 7th") and street number (25 = W 25th St) |
+| `wifi`, `outlets`, `restroom` | `yes`, `no`, `limited` or `unknown` |
+| `laptops` | `welcome`, `okay`, `short stays`, `daytime only`, `no`, or a short note |
+| `noise` | `quiet`, `soft buzz`, `lively` or `unknown` |
+| `outdoor` | `yes` or `no` |
+| `good_for` | any of `work`, `meet`, `taste`, separated by commas |
+| `icon` | one of the icon names in `public/a/` (`cup`, `book`, `laptop`, `star`, `heart`, `fern`, `sun`, `paint`, `sparkle`…) |
+| `source_1`, `source_2` | where the info came from (shown on the café's Reviews tab) |
+| `last_checked` | the date you last checked it |
+
+Write `unknown` when you don't know. The app shows a "?" and Spot says it isn't sure, so it never guesses.
+
+The current 23 cafés (12 in Chelsea, 11 around Columbus Circle) come from public guides and listings checked on Dec 9, 2026. None are major chains. A few are small local NYC brands with more than one shop (marked in `local_multi_location`). **Hours and policies change, so visit or check before relying on them**, and update `last_checked`.
+
+## Adding photos
+
+1. Use photos you took yourself, or ones the café has given you permission to use. Don't copy photos from Google, Yelp or Instagram: they belong to whoever took them.
+2. Save them in `public/photos/`, named after the café's id, for example `public/photos/variety.jpg`. Keep them small, around 1200px wide.
+3. In `cafes.csv`, set that café's `photo` column to `photos/variety.jpg`.
+
+The café page, the cards and the map preview then show the photo instead of the icon placeholder.
+
+## Prototype limits
+
+- The café info comes from public guides and may be out of date. Busy-time charts and reviews start empty and would fill in from real check-ins.
+- Saved spots, stamps and onboarding answers are kept only in each visitor's browser.
+- iOS-only features (Home Screen widgets, Sign in with Apple, real notifications) aren't included. The location prompt during onboarding is a mock.
+- Gemini's free tier may use prompts to improve Google's products. Don't type anything private.
+
+## Sizes (type, buttons, text boxes)
+
+All sizes live as variables at the top of `public/styles.css`, so changing one value updates every screen.
+
+**Text** (in rem, so it grows with the browser's text-size setting):
+
+| Token | Size | Used for |
+|---|---|---|
+| `--t-micro` | 12 | tags, stat labels |
+| `--t-caption` | 13 | captions, meta lines |
+| `--t-small` | 14 | secondary text, stat values |
+| `--t-label` | 15 | chips, pills, tabs |
+| `--t-body` | 16 | body copy, inputs |
+| `--t-title` | 18 | card titles, buttons |
+| `--t-heading` | 22 | section headings |
+| `--t-display` | 26 | screen titles |
+
+Narrow phones (under 380pt) step titles, headings and display down a notch; large phones (420pt+) step headings and display up. Utilities: `.t-micro` … `.t-display`, `.clamp-1/2/3`, `.wrap`.
+
+**Buttons and controls** use a minimum height, never a fixed one, so longer text wraps instead of being cut off:
+
+| Size | Height | Classes |
+|---|---|---|
+| sm | 44 (smallest tap target) | `.btn.sm`, `.btn2.sm`, `.field.sm` |
+| md | 48 | `.btn.md`, `.btn2` (default) |
+| lg | 56 | `.btn` (default), `.btn2.lg`, chat boxes |
+| chips | 36 / 44 / 52 | `.chip.sm`, `.chip`, `.chip.lg` |
+
+Chat boxes (Spot and onboarding) are multi-line: they grow up to 4 lines as you type. Enter sends, Shift+Enter adds a line.

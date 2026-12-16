@@ -1,0 +1,19 @@
+{
+  "name": "spots-cafe-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Coded prototype of Spot's Café, a cozy AI café finder for NYC remote workers.",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check api/spot.js",
+    "lint": "node --check server.js && node --check api/spot.js && node --check public/data.js && node --check public/app.js && node --check public/tabs.js && node --check public/onboarding.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
